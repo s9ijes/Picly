@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Picly — изменяйте размер и качество фото, сравнивайте результат и сохраняйте в JPEG или WebP. Обработка прямо в браузере.">
+<meta name="application-name" content="Picly">
+<meta name="apple-mobile-web-app-title" content="Picly">
+<link rel="preload" href="./Positano.png" as="fetch" crossorigin>
+<title>Picly — размер и качество фото</title>
+<meta name="theme-color" content="#f4f6fb">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%23007aff'/%3E%3Ccircle cx='14' cy='13' r='4' fill='white'/%3E%3Cpath d='M5 30L15 20L20 25L27 15L36 30Z' fill='white'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+:root{
+ color-scheme:light;--bg:#f4f6fb;--bg1:#e5f1ff;--bg2:#ededff;--panel:#fff;
+ --ink:#191a20;--sub:#727580;--line:#e6e7ed;--track:#e3e5ec;--group:#efeff4;--selected:white;
+ --blue:#087bff;--accent:#066de5;--tint:#edf5ff;--green:#10834c;--mint:#e1f8eb;
+ --shadow:0 12px 40px -12px #24366515,0 2px 6px #24366505,0 0 0 1px #25386806;
+ --switch-shadow:0 1px 5px #1a20321a,0 1px 2px #1a203211;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable","Segoe UI",Arial,sans-serif;
+ -webkit-font-smoothing:antialiased;
+}
+:root.dark{
+ color-scheme:dark;--bg:#101116;--bg1:#132239;--bg2:#1d1930;--panel:#1e1f25;--ink:#f6f7fa;--sub:#a7aab4;
+ --line:#36373e;--track:#44454d;--group:#303137;--selected:#52545c;--blue:#0a84ff;--accent:#5aadff;
+ --tint:#1d334f;--green:#65df98;--mint:#153c2e;--shadow:0 12px 40px -12px #0004,0 0 0 1px #ffffff0a;
+}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse at 9% 9%,var(--bg1),transparent 54%),radial-gradient(ellipse at 92% 91%,var(--bg2),transparent 51%),var(--bg);background-repeat:no-repeat;min-height:100vh;min-height:100svh}
+button,input{font:inherit;color:inherit;margin:0;padding:0}
+button{border:none;background:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;white-space:nowrap;transition:opacity .16s,transform .16s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:hover{opacity:.83}button:active{transform:scale(.97)}
+button:disabled{opacity:.58;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #3999ffc7;outline-offset:3px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+.app{width:min(1140px,93%);margin:0 auto;padding:clamp(28px,calc((100svh - 650px)*.34),112px) 0 30px}
+header,.row,.brand,.actions,.meta,.name,.setting-title,.stat,.foot,.fileInfo{display:flex;align-items:center}
+header,.row,.meta,.stat{justify-content:space-between}
+header{margin:0 2px 30px}
+.brand{font-size:30px;font-weight:720;letter-spacing:-1.35px;line-height:1;gap:11px}
+.logo{width:46px;height:46px;stroke:none;filter:drop-shadow(0 3px 4px #007bff20)}
+.actions{gap:14px}
+.round,.open{height:46px;border-radius:26px}
+.round{width:46px;background:var(--panel);box-shadow:var(--shadow)}
+.open{font-size:16px;letter-spacing:-.25px;font-weight:600;gap:9px;padding:0 21px;color:var(--accent);background:var(--panel);box-shadow:var(--shadow)}
+.dark .actions button{background-color:#272931;box-shadow:inset 0 0 0 1px #ffffff12,0 3px 10px #0002}
+.dark .actions .round{color:#f5f6fb}
+.dark .actions .open{color:#76bbff}
+.open svg{width:23px;height:23px}
+.dark .moon,html:not(.dark) .sun{display:none}
+main{display:grid;grid-template-columns:minmax(0,1.82fr) minmax(355px,1fr);gap:24px}
+.box{min-width:0;background:var(--panel);border-radius:29px;box-shadow:var(--shadow)}
+.preview{padding:15px;display:flex;flex-direction:column;gap:12px}
+.frame{position:relative;overflow:hidden;border-radius:18px;background:var(--group);flex:auto;aspect-ratio:3/2;min-height:0;width:100%}
+.frame img,.fullpic{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.frame img:not([src]){visibility:hidden}
+.glass{border-radius:50%;background:#121c2c61;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:white;position:absolute;top:15px;right:15px;width:40px;height:40px;box-shadow:inset 0 0 0 1px #ffffff21}
+.glass svg{width:20px;height:20px;stroke-width:2}
+.meta{gap:12px;margin:0 10px;min-height:64px}
+.fileInfo{flex-direction:column;align-items:flex-start;min-width:0;gap:5px}
+.name{min-width:0;font-weight:600;font-size:17px;letter-spacing:-.4px;gap:9px;width:100%}
+#filename{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-width:0}
+#demo{font-weight:500;letter-spacing:0;font-size:12px;border-radius:7px;background:var(--group);color:var(--sub);padding:3px 7px}
+#old{color:var(--sub);font-size:14px;letter-spacing:-.1px}
+.segment{display:flex;background:var(--group);border-radius:12px;padding:3px;flex-shrink:0;position:relative;isolation:isolate}
+.segment:before{content:"";position:absolute;left:3px;top:3px;bottom:3px;width:calc(50% - 3px);background:var(--selected);box-shadow:var(--switch-shadow);border-radius:9px;transition:transform .23s ease}
+.segment.second:before{transform:translateX(100%)}
+.segment button{position:relative;flex:1;font-size:14px;font-weight:500;letter-spacing:-.15px;height:33px;padding:0 14px;min-width:0}
+.segment button[aria-pressed=true]{font-weight:600}
+.compare{width:222px}
+.formats{width:166px}
+.options{padding:26px 28px 28px;display:flex;flex-direction:column;justify-content:space-between;gap:19px}
+h1{font-size:25px;line-height:1.3;letter-spacing:-.8px;font-weight:670;margin:0}
+#reset{color:var(--accent);font-size:15px;letter-spacing:-.24px;gap:5px;height:34px;font-weight:500}
+#reset svg{width:17px;height:17px;stroke-width:2}
+.setting-title{gap:10px;font-size:17px;letter-spacing:-.32px;font-weight:600}
+.setting-title svg{color:var(--blue)}
+.value{height:34px;display:flex;align-items:center;justify-content:center;background:var(--tint);border-radius:10px;color:var(--accent);font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;width:73px;cursor:text}
+.value input{background:none;border:none;text-align:right;width:3ch;outline:none}
+.value span{padding:0 5px 0 1px}
+.value:focus-within{box-shadow:0 0 0 2px var(--blue)}
+input[type=range]{display:block;width:100%;height:36px;margin:7px 0 0;appearance:none;-webkit-appearance:none;cursor:pointer;background:transparent;touch-action:pan-y;--fill:linear-gradient(to right,var(--blue) var(--pct),var(--track) var(--pct));--knob:0 2px 6px #10192c29,0 1px 2px #10192c14,0 0 0 .5px #080f2012}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:8px;background:var(--fill)}
+input[type=range]::-moz-range-track{height:6px;border-radius:8px;background:var(--fill)}
+input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;background:white;width:27px;height:27px;border-radius:50%;box-shadow:var(--knob);margin-top:-10.5px;transition:transform .18s}
+input[type=range]::-moz-range-thumb{background:white;width:27px;height:27px;border:0;border-radius:50%;box-shadow:var(--knob)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.09)}
+.limits{font-size:13px;font-variant-numeric:tabular-nums;color:var(--sub);line-height:18px}
+.export{border-top:1px solid var(--line);padding-top:21px}
+.stat{gap:5px}
+#outSize{font-size:19px;font-weight:630;letter-spacing:-.4px;line-height:1.45}
+.caption{color:var(--sub);font-size:14px;line-height:1.4;margin-bottom:3px}
+#delta{font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:3px;padding:5px 9px;border-radius:9px;background:var(--mint);color:var(--green)}
+#delta svg{width:15px;height:15px;stroke-width:2.4}
+#delta.growth{background:var(--group);color:var(--sub)}
+.growth svg{transform:rotate(180deg)}
+#save{margin-top:19px;border-radius:16px;height:54px;width:100%;color:white;background:var(--blue);font-size:17px;font-weight:600;letter-spacing:-.24px;gap:9px;box-shadow:0 5px 14px -5px #007aff55}
+.foot{justify-content:center;gap:7px;color:var(--sub);font-size:14px;letter-spacing:-.08px;margin-top:27px}
+.foot svg{width:16px;height:16px;stroke-width:1.8}
+#drop{position:fixed;inset:12px;z-index:5;display:grid;place-content:center;justify-items:center;gap:15px;border-radius:28px;background:color-mix(in srgb,var(--panel) 90%,transparent);color:var(--accent);border:3px dashed var(--blue);pointer-events:none;font-weight:600;font-size:22px}
+#drop svg{width:54px;height:54px}
+#toast{position:fixed;z-index:6;left:50%;transform:translateX(-50%);bottom:24px;border-radius:16px;padding:14px 21px;background:var(--ink);color:var(--panel);box-shadow:var(--shadow);width:max-content;max-width:92vw;text-align:center}
+dialog{border:none;background:#0d0e12;margin:0;padding:0;width:100vw;height:100dvh;max-height:none;max-width:none;overflow:hidden;color:white}
+dialog::backdrop{background:#0d0e12}
+dialog[open]{display:flex;flex-direction:column;align-items:center}
+body:has(dialog[open]){overflow:hidden}
+dialog .glass{background:#35363bbc;top:max(env(safe-area-inset-top),18px);right:18px}
+.dialog-bar{display:flex;align-items:center;justify-content:center;gap:18px;margin:16px auto max(18px,env(safe-area-inset-bottom))}
+#zoom{width:78px;border:1px solid #ffffff3b;height:38px;border-radius:12px;font-size:14px}
+#zoomArea{width:100%;position:relative;flex:1;overflow:auto;display:flex;min-height:0}
+#zoomArea.actual .fullpic{position:static;flex:none;margin:auto;width:auto;height:auto}
+dialog .segment{--group:#303138;--selected:#555660}
+@media(min-width:901px) and (max-width:1120px){
+ .app{width:94%}main{gap:16px}.options{padding:22px;gap:17px}.meta{margin:0 3px}.compare{width:201px}
+ .preview{padding:12px;gap:8px}.preview:has(#demo:not([hidden])) .frame{flex:none}.preview .meta{flex:1}.options{gap:13px}.export{padding-top:16px}#save{margin-top:14px}.options .setting input[type=range]{margin-top:3px}#old{font-size:13px}.name{font-size:16px}
+}
+@media(max-width:900px){
+ .app{width:min(680px,94%);padding:24px 0 26px}header{margin-bottom:20px}
+ main{grid-template-columns:1fr;gap:18px}.frame{max-height:47svh}.options{gap:22px}
+ .preview{gap:8px}.meta{min-height:58px}.foot{margin-top:20px}
+}
+@media(max-width:580px){
+ .app{width:100%;padding:max(16px,env(safe-area-inset-top)) 14px max(22px,env(safe-area-inset-bottom))}
+ .logo{width:37px;height:37px}.brand{font-size:24px;gap:7px}.actions{gap:9px}
+ header{margin:0 3px 16px}.round,.open{height:39px}.round{width:39px}.open{font-size:14px;padding:0 14px;gap:7px}
+ .actions svg,.open svg{width:19px;height:19px}
+ .box{border-radius:23px}.preview{padding:10px;gap:0}.frame{border-radius:15px;max-height:36svh}
+ .glass{width:34px;height:34px;right:10px;top:10px}.glass svg{width:17px;height:17px}
+ .meta{flex-direction:column;align-items:stretch;gap:11px;margin:12px 3px 3px}
+ .fileInfo{flex-direction:row;align-items:center;justify-content:space-between;gap:9px;margin:0 2px}
+ .name{font-size:14px;min-width:0;gap:5px}#demo{font-size:10px;padding:2px 5px}#old{white-space:nowrap;font-size:12px}
+ .meta .compare{width:100%}.segment button{height:30px;font-size:13px}
+ main{gap:14px}.options{padding:18px 20px 20px;gap:16px}h1{font-size:22px}.setting-title{font-size:16px;gap:8px}
+ .value{height:31px;font-size:15px;width:68px}.setting-title svg{width:20px;height:20px}
+ .limits{font-size:12px;line-height:14px}input[type=range]{margin:1px 0 0}
+ .formats{width:145px}.export{padding-top:14px}#outSize{font-size:16px}.caption{font-size:13px;margin:0}
+ #save{height:50px;margin-top:14px;font-size:16px}.foot{font-size:12px;gap:5px}
+ .dialog-bar{gap:10px}.dialog-bar .compare{width:195px}
+}
+@media(max-width:580px) and (max-height:910px){
+ .options{gap:12px;padding-top:14px;padding-bottom:15px}.meta{margin-top:9px;gap:8px}
+ .export{padding-top:10px}#save{margin-top:10px}main{gap:12px}
+ .frame{max-height:26.8svh}
+}
+@media(min-width:901px) and (max-width:980px){
+ .preview .meta{flex-direction:column;justify-content:center;align-items:stretch;gap:10px}
+ .preview .fileInfo{flex-direction:row;align-items:center;gap:8px}
+ .preview #old{white-space:nowrap}.preview .compare{width:100%}
+}
+@media(max-width:365px){#demo{display:none}.open{padding:0 11px}.actions{gap:6px}.options{padding:15px}.formats{width:132px}.foot{font-size:11px}.app{padding-left:10px;padding-right:10px}#outSize{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <symbol id="add" viewBox="0 0 24 24"><path d="M21 12v5.5a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-11a3 3 0 0 1 3-3h8"/><path d="m2 16 4-4a2 2 0 0 1 2.8 0l5.5 5.5m-2.6-2.6 3.2-3.1a2 2 0 0 1 2.8 0L21 15M19 2v7m-3.5-3.5h7"/><circle cx="10.6" cy="8" r="1.5" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+ <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+</defs>
+</svg>
+<div class="app">
+<header>
+ <div class="brand">
+  <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+   <defs>
+    <linearGradient id="lg" x2=".32" y2="1"><stop stop-color="#50c5ff"/><stop offset=".58" stop-color="#1087ff"/><stop offset="1" stop-color="#0563f2"/></linearGradient>
+    <linearGradient id="peak" x2=".6" y2="1"><stop stop-color="#b2ecff"/><stop offset="1" stop-color="#f8ffff"/></linearGradient>
+   </defs>
+   <rect x="1" y="1" width="46" height="46" rx="13" fill="url(#lg)"/>
+   <circle cx="16" cy="15.5" r="4.3" fill="white"/>
+   <path fill="#fff" opacity=".65" d="M7.5 32.5 14 24q2.2-2.9 4.7 0l10.5 12.5H10q-4.8 0-2.5-4Z"/>
+   <path fill="url(#peak)" d="M14.4 36.5 28 18.9q2.3-3 4.4.3l8 13.4q2 3.9-2.4 3.9Z"/>
+  </svg>Picly
+ </div>
+ <div class="actions">
+  <button class="round" id="theme" title="Тёмная тема" aria-label="Тёмная тема">
+   <svg class="moon" viewBox="0 0 24 24"><path d="M20.9 13.6A9.1 9.1 0 0 1 10.4 3.1a9.1 9.1 0 1 0 10.5 10.5Z"/></svg>
+   <svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4.2 4.2l1.5 1.5m12.6 12.6 1.5 1.5M4.2 19.8l1.5-1.5M18.3 5.7l1.5-1.5"/></svg>
+  </button>
+  <button class="open" id="open"><svg><use href="#add"/></svg>Выбрать фото</button>
+  <input type="file" id="file" accept="image/*" hidden>
+ </div>
+</header>
+<main>
+ <section class="box preview" aria-label="Предпросмотр">
+  <div class="frame">
+   <img id="photo" alt="Предпросмотр фото" draggable="false">
+   <button id="enlarge" class="glass" aria-label="Развернуть фото" title="Развернуть фото" disabled><svg><use href="#expand"/></svg></button>
+  </div>
+  <div class="meta">
+   <div class="fileInfo">
+    <div class="name"><span id="filename" dir="auto">Positano.png</span><span id="demo">Пример</span></div>
+    <div id="old"></div>
+   </div>
+   <div class="segment compare second" role="group" aria-label="Сравнить фото">
+    <button aria-pressed="false" data-mode="original">Оригинал</button><button aria-pressed="true" data-mode="result">Результат</button>
+   </div>
+  </div>
+ </section>
+ <section class="box options" aria-label="Настройки фото">
+  <div class="row">
+   <h1>Настройки</h1>
+   <button id="reset"><svg viewBox="0 0 24 24"><path d="M3.3 11a8.6 8.6 0 1 1 1.4 6M3.3 4.7V11h6"/></svg>Сбросить</button>
+  </div>
+  <div class="setting">
+   <div class="row">
+    <label class="setting-title" for="scale">
+     <svg viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L4 20m0-6v6h6"/></svg>Размер
+    </label>
+    <label class="value"><input id="scaleNum" inputmode="numeric" maxlength="3" aria-label="Размер в процентах" value="75"><span>%</span></label>
+   </div>
+   <input type="range" min="0" max="100" step="1" value="75" id="scale" style="--pct:75%">
+   <div class="row limits" aria-hidden="true"><span>0%</span><span>100%</span></div>
+  </div>
+  <div class="setting">
+   <div class="row">
+    <label class="setting-title" for="quality">
+     <svg viewBox="0 0 24 24"><path d="M10 4.5c1.1 6 1.9 6.8 7.5 8-5.6 1.2-6.4 2-7.5 8-1.2-6-2-6.8-7.5-8 5.5-1.2 6.3-2 7.5-8ZM18.5 2v6m-3-3h6m-2 11.5v4m-2-2h4"/></svg>Качество
+    </label>
+    <label class="value"><input id="qualityNum" inputmode="numeric" maxlength="3" aria-label="Качество в процентах" value="85"><span>%</span></label>
+   </div>
+   <input type="range" min="0" max="100" step="1" value="85" id="quality" style="--pct:85%">
+   <div class="row limits" aria-hidden="true"><span>0%</span><span>100%</span></div>
+  </div>
+  <div class="row">
+   <div class="setting-title">
+    <svg viewBox="0 0 24 24"><path d="M6.5 2.5h7l5.5 5.6V19a2.5 2.5 0 0 1-2.5 2.5h-10A2.5 2.5 0 0 1 4 19V5a2.5 2.5 0 0 1 2.5-2.5ZM13 3v4a2 2 0 0 0 2 2h3.5M8 13h7m-7 4h5"/></svg>Формат
+   </div>
+   <div class="segment formats" role="group" aria-label="Формат файла">
+    <button aria-pressed="true" data-format="jpeg">JPEG</button><button aria-pressed="false" data-format="webp">WebP</button>
+   </div>
+  </div>
+  <div class="export">
+   <div class="stat" role="status">
+    <div><div class="caption">После обработки</div><div id="outSize">Подготовка…</div></div>
+    <div id="delta" hidden><svg viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></svg><span></span></div>
+   </div>
+   <button id="save" disabled><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V15"/></svg>Сохранить фото</button>
+  </div>
+ </section>
+</main>
+<footer class="foot"><svg><use href="#lock"/></svg>Фото обрабатываются на вашем устройстве</footer>
+</div>
+<dialog id="viewer" aria-label="Сравнение в полном размере">
+ <div id="zoomArea"><img class="fullpic" id="fullpic" alt="Увеличенное фото"></div>
+ <button class="glass" id="close" title="Закрыть" aria-label="Закрыть" autofocus><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+ <div class="dialog-bar">
+  <div class="segment compare second" role="group" aria-label="Сравнить фото"><button aria-pressed="false" data-mode="original">Оригинал</button><button aria-pressed="true" data-mode="result">Результат</button></div>
+  <button id="zoom">100%</button>
+ </div>
+</dialog>
+<div id="drop" hidden><svg><use href="#add"/></svg>Отпустите фото здесь</div>
+<div id="toast" role="alert" hidden></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const scale=$('scale'),quality=$('quality'),viewer=$('viewer');
+let source=null, output=null, format='jpeg',mode='result',ticket=0,revision=0,loading=false;
+let noticeTimer,renderTimer,running=false,queued=false;
+const canvas=document.createElement('canvas');
+const ctx=canvas.getContext('2d');
+let rasterKey='';
+function notify(message){
+ clearTimeout(noticeTimer);
+ $('toast').textContent=message;
+ $('toast').hidden=false;
+ noticeTimer=setTimeout(()=>$('toast').hidden=true,4200);
+}
+function theme(dark){
+ document.documentElement.classList.toggle('dark',dark);
+ $('theme').title=dark?'Светлая тема':'Тёмная тема';
+ $('theme').setAttribute('aria-label',$('theme').title);
+ document.querySelector('meta[name=theme-color]').content=dark?'#101116':'#f4f6fb';
+}
+try{theme(localStorage.getItem('picly-theme')==='dark')}catch{}
+$('theme').onclick=()=>{
+ const dark=!document.documentElement.classList.contains('dark');
+ theme(dark);
+ try{localStorage.setItem('picly-theme',dark?'dark':'light')}catch{}
+};
+function size(n){
+ const i=n<1024?0:n<1048576?1:2;
+ return (n/1024**i).toLocaleString('ru-RU',{maximumFractionDigits:i===2?2:i===1?1:0})+' '+['Б','КБ','МБ'][i];
+}
+function dimensions(){
+ const k=scale.valueAsNumber/100;
+ return [source.w,source.h].map(n=>Math.max(1,Math.round(n*k)));
+}
+function info(w,h,bytes){return w+' × '+h+'  ·  '+(bytes?size(bytes):'…')}
+function display(){
+ const url=mode==='result'&&output?output.url:source?.url;
+ if(!url)return;
+ if($('photo').src!==url)$('photo').src=url;
+ if(viewer.open&&$('fullpic').src!==url)$('fullpic').src=url;
+}
+function compare(next){
+ mode=next;
+ for(const el of document.querySelectorAll('.compare'))el.classList.toggle('second',mode==='result');
+ for(const el of document.querySelectorAll('[data-mode]'))el.setAttribute('aria-pressed',el.dataset.mode===mode);
+ display();
+}
+document.querySelectorAll('[data-mode]').forEach(el=>el.onclick=()=>compare(el.dataset.mode));
+function updateFormat(f){
+ format=f;
+ document.querySelector('.formats').classList.toggle('second',f==='webp');
+ for(const el of document.querySelectorAll('[data-format]'))el.setAttribute('aria-pressed',el.dataset.format===f);
+}
+document.querySelectorAll('[data-format]').forEach(el=>el.onclick=()=>{
+ if(format!==el.dataset.format){updateFormat(el.dataset.format);schedule(0)}
+});
+function reflect(input,edit=false){
+ input.style.setProperty('--pct',input.value+'%');
+ input.setAttribute('aria-valuetext',input.value+'%');
+ if(!edit)$(input.id+'Num').value=input.value;
+}
+for(const input of [scale,quality]){
+ const field=$(input.id+'Num');
+ reflect(input);
+ input.oninput=()=>{reflect(input);schedule()};
+ field.onfocus=()=>field.select();
+ field.oninput=()=>{
+  field.value=field.value.replace(/\D/g,'');
+  if(field.value==='')return;
+  if(+field.value>100)field.value='100';
+  input.value=field.value;
+  reflect(input,true);schedule();
+ };
+ field.onblur=()=>reflect(input);
+ field.onkeydown=e=>{
+  if(e.key==='Enter'||e.key==='Escape')field.blur();
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+   e.preventDefault();input.value=input.valueAsNumber+(e.key==='ArrowUp'?1:-1);
+   reflect(input);schedule();
+  }
+ };
+}
+$('reset').onclick=()=>{
+ scale.value=scale.defaultValue;quality.value=quality.defaultValue;
+ reflect(scale);reflect(quality);updateFormat('jpeg');schedule(0);
+};
+function schedule(delay=65){
+ if(!source)return;
+ revision++;
+ $('save').disabled=true;
+ $('outSize').textContent=info(...dimensions());
+ $('delta').hidden=true;
+ compare('result');
+ clearTimeout(renderTimer);
+ queued=false;
+ renderTimer=setTimeout(()=>{queued=true;processImage()},delay);
+}
+async function processImage(){
+ if(running||!queued)return;
+ running=true;queued=false;
+ const id=revision, [w,h]=dimensions(), mime='image/'+format;
+ let url;
+ try{
+  const key=[source.id,w,h,mime].join('_');
+  if(key!==rasterKey){
+   rasterKey='';
+   canvas.width=w;canvas.height=h;
+   if(format==='jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h)}
+   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   ctx.drawImage(source.img,0,0,w,h);
+   rasterKey=key;
+  }
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,quality.valueAsNumber/100));
+  if(id!==revision)return;
+  if(!blob)throw Error();
+  if(blob.type!==mime){
+   if(format==='webp'){
+    notify('Этот браузер не сохраняет WebP. Выбран JPEG.');
+    updateFormat('jpeg');schedule(0);return;
+   }
+   throw Error();
+  }
+  url=URL.createObjectURL(blob);
+  const check=new Image();check.src=url;await check.decode();
+  if(id!==revision)return;
+  const previous=output;
+  output={url,blob,id,w,h,format};
+  url=null;
+  display();
+  if(previous)URL.revokeObjectURL(previous.url);
+  $('outSize').textContent=info(w,h,blob.size);
+  const diff=(1-blob.size/source.file.size)*100;
+  const abs=Math.abs(diff);
+  $('delta').hidden=abs<0.01;
+  $('delta').classList.toggle('growth',diff<0);
+  $('delta').querySelector('span').textContent=(abs<1?'<1':diff>99?'>99':Math.round(abs))+'%';
+  $('delta').title=diff>0?'Файл стал меньше':'Файл стал больше';
+  $('delta').setAttribute('aria-label',$('delta').title+' на '+$('delta').textContent);
+  $('save').disabled=loading;
+ }catch{
+  if(id===revision){
+   $('outSize').textContent='Ошибка обработки';
+   notify('Не удалось обработать фото. Уменьшите размер или выберите другое изображение.');
+   if(output){URL.revokeObjectURL(output.url);output=null}
+   display();
+  }
+ }finally{
+  if(url)URL.revokeObjectURL(url);
+  running=false;
+  if(queued)processImage();
+ }
+}
+async function loadFile(file,demo=false){
+ if(!file)return;
+ if(/image\/svg|^video\//i.test(file.type)||/\.svgz?$/i.test(file.name)){notify('Выберите растровое фото, например JPEG, PNG или WebP.');return}
+ const id=++ticket;
+ loading=true;
+ $('save').disabled=true;
+ const url=URL.createObjectURL(file);
+ const img=new Image();
+ try{
+  img.src=url;await img.decode();
+  if(!img.naturalWidth||!img.naturalHeight)throw Error();
+ }catch{
+  URL.revokeObjectURL(url);
+  if(id===ticket){
+   loading=false;
+   $('save').disabled=output?.id!==revision;
+   notify('Не удалось открыть фото. Попробуйте JPEG, PNG или WebP.');
+   if(!source&&!demo)startDemo();
+  }
+  return;
+ }
+ if(id!==ticket){URL.revokeObjectURL(url);return}
+ const oldSource=source,oldOutput=output;
+ source={id,file,url,img,w:img.naturalWidth,h:img.naturalHeight};output=null;
+ loading=false;
+ $('filename').textContent=file.name;$('filename').title=file.name;
+ $('demo').hidden=!demo;
+ $('old').textContent=info(source.w,source.h,file.size);
+ $('enlarge').disabled=false;
+ schedule(0);
+ if(oldSource)URL.revokeObjectURL(oldSource.url);
+ if(oldOutput)URL.revokeObjectURL(oldOutput.url);
+}
+$('open').onclick=()=>$('file').click();
+$('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};
+window.addEventListener('dragover',e=>{
+ e.preventDefault();
+ if(e.dataTransfer.types.includes('Files')&&!viewer.open){e.dataTransfer.dropEffect='copy';$('drop').hidden=false}
+});
+window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').hidden=true});
+window.addEventListener('drop',e=>{
+ e.preventDefault();$('drop').hidden=true;
+ if(!viewer.open)loadFile(e.dataTransfer.files[0]);
+});
+window.addEventListener('paste',e=>{
+ if(viewer.open)return;
+ const image=Array.from(e.clipboardData.files).find(file=>file.type.startsWith('image/'));
+ if(image){e.preventDefault();loadFile(image)}
+});
+$('save').onclick=()=>{
+ if(!output||output.id!==revision||loading)return;
+ const a=document.createElement('a');
+ a.href=output.url;
+ a.download=(source.file.name.replace(/\.[^.]+$/,'')||'photo')+'-'+output.w+'x'+output.h+'.'+(output.format==='jpeg'?'jpg':'webp');
+ document.body.append(a);a.click();a.remove();
+};
+function zoom(actual){
+ const area=$('zoomArea');
+ area.classList.toggle('actual',actual);
+ $('zoom').textContent=actual?'Вписать':'100%';
+ if(actual){
+  area.scrollLeft=(area.scrollWidth-area.clientWidth)/2;
+  area.scrollTop=(area.scrollHeight-area.clientHeight)/2;
+ }
+}
+$('zoom').onclick=()=>zoom(!$('zoomArea').classList.contains('actual'));
+$('fullpic').ondblclick=$('zoom').onclick;
+$('enlarge').onclick=()=>{zoom(false);viewer.showModal();display()};
+$('close').onclick=()=>viewer.close();
+viewer.onclose=()=>$('fullpic').removeAttribute('src');
+async function startDemo(){
+ const request=ticket;
+ try{
+  const response=await fetch('./Positano.png');
+  if(!response.ok)throw Error();
+  const image=await response.blob();
+  if(ticket===request)await loadFile(new File([image],'Positano.png',{type:'image/png'}),true);
+ }catch{
+  if(ticket===request){
+   $('filename').textContent='Выберите фото';
+   $('demo').hidden=true;
+   $('outSize').textContent='—';
+   notify('Не удалось загрузить пример. Вы можете открыть своё фото.');
+  }
+ }
+}
+startDemo();
+</script>
+</body>
+</html>
